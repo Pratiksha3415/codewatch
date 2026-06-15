@@ -27,8 +27,10 @@ import notificationRoutes from './routes/notification.routes';
 import adminRoutes from './routes/admin.routes';
 import chatRoutes from './routes/chat.routes';
 
+
 const app = express();
 const server = http.createServer(app);
+
 
 // ─── Security Middleware ───────────────────────────────────────────────────────
 app.use(helmet({

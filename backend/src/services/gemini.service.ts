@@ -25,7 +25,15 @@ class GeminiService {
   constructor() {
     const apiKey = process.env.GEMINI_API_KEY!;
     this.client = new GoogleGenerativeAI(apiKey);
-    this.model = this.client.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    this.model = this.client.getGenerativeModel({
+      model: 'gemini-2.5-flash',
+      generationConfig: {
+        maxOutputTokens: 4096,
+        // @ts-expect-error - thinkingConfig is supported by gemini-2.5 models but may
+        // not yet be in the installed SDK's type definitions
+        thinkingConfig: { thinkingBudget: 0 },
+      },
+    });
   }
 
   // ─── Full Code Review ───────────────────────────────────────────────────────
@@ -67,11 +75,24 @@ Scores should be 0-100. Provide at least 3 items per array.`;
       const result = await this.model.generateContent(prompt);
       const text = result.response.text().trim();
 
+      if (!text) {
+        logger.error('Gemini review error: empty response text', {
+          candidates: result.response.candidates,
+          promptFeedback: result.response.promptFeedback,
+        });
+        return this.getFallbackReview();
+      }
+
       // Clean up potential markdown wrapping
       const jsonText = text.replace(/^```json?\s*/i, '').replace(/\s*```$/i, '').trim();
       return JSON.parse(jsonText) as AIReviewResult;
-    } catch (err) {
-      logger.error('Gemini review error:', err);
+    } catch (err: any) {
+      logger.error('Gemini review error:', {
+        message: err?.message,
+        status: err?.status,
+        statusText: err?.statusText,
+        errorDetails: err?.errorDetails,
+      });
       return this.getFallbackReview();
     }
   }
@@ -109,9 +130,22 @@ Answer questions about this code clearly and concisely. Be specific about line n
 
     try {
       const result = await chat.sendMessage(question);
-      return result.response.text();
-    } catch (err) {
-      logger.error('Gemini chat error:', err);
+      const text = result.response.text();
+      if (!text) {
+        logger.error('Gemini chat error: empty response text', {
+          candidates: result.response.candidates,
+          promptFeedback: result.response.promptFeedback,
+        });
+        throw new Error('AI chat returned an empty response');
+      }
+      return text;
+    } catch (err: any) {
+      logger.error('Gemini chat error:', {
+        message: err?.message,
+        status: err?.status,
+        statusText: err?.statusText,
+        errorDetails: err?.errorDetails,
+      });
       throw new Error('AI chat service temporarily unavailable');
     }
   }
