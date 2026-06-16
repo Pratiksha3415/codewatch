@@ -8,7 +8,7 @@ import { AppError } from '../utils/AppError';
 import { AuthRequest } from '../middleware/auth';
 import { StaticAnalysisEngine, FileContent } from '../services/analysis.engine';
 import { geminiService } from '../services/gemini.service';
-import { getIO, emitToUser } from '../socket';
+import { emitToUser } from '../socket';
 import { createNotification } from '../services/notification.service';
 
 const analysisEngine = new StaticAnalysisEngine();

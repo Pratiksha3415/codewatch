@@ -1,7 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
-// @ts-ignore - pdfkit has no bundled TypeScript declarations in this project
+//@ts-expect-error - pdfkit has no bundled TypeScript declarations in this project
 import PDFDocument from 'pdfkit';
-// @ts-ignore
 import { authenticate } from '../middleware/auth';
 import { Scan, Issue, Report, Project } from '../models';
 import { AppError } from '../utils/AppError';

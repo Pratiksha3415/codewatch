@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate } from '../middleware/auth';
-import { Scan, Issue, IUserDocument } from '../models';
+import { Scan, Issue} from '../models';
 import { geminiService } from '../services/gemini.service';
 import { AppError } from '../utils/AppError';
 

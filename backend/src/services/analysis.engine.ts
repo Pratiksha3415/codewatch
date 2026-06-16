@@ -1,5 +1,5 @@
 import path from 'path';
-import { IIssueDocument } from '../models';
+
 
 export interface AnalysisResult {
   filePath: string;
