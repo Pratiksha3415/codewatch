@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, authorize, AuthRequest } from '../middleware/auth';
+import { authenticate, authorize} from '../middleware/auth';
 import { User, Project, Scan, Issue } from '../models';
 
 const router = Router();

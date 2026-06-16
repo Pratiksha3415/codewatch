@@ -160,10 +160,12 @@ export const archiveProject = async (req: AuthRequest, res: Response, next: Next
 export const getProjectStats = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
+const projectId = Array.isArray(id) ? id[0] : id;
+
 
     const [scanStats, issueStats, recentScans] = await Promise.all([
       Scan.aggregate([
-        { $match: { project: new mongoose.Types.ObjectId(id), status: 'completed' } },
+        { $match: { project: new mongoose.Types.ObjectId(projectId), status: 'completed' } },
         {
           $group: {
             _id: null,
@@ -176,7 +178,7 @@ export const getProjectStats = async (req: AuthRequest, res: Response, next: Nex
         },
       ]),
       Issue.aggregate([
-        { $match: { project: new mongoose.Types.ObjectId(id) } },
+        { $match: { project: new mongoose.Types.ObjectId(projectId) } },
         {
           $group: {
             _id: '$severity',

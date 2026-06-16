@@ -23,7 +23,7 @@ export interface DetectedIssue {
 }
 
 export interface FileContent {
-  path: string;
+  filePath: string;
   content: string;
   language: string;
 }
@@ -40,15 +40,15 @@ export class StaticAnalysisEngine {
 
     // Run all analyzers
     issues.push(
-      ...this.detectSecurityIssues(lines, file.path),
-      ...this.detectBugPatterns(lines, file.path),
-      ...this.detectPerformanceIssues(lines, file.path),
-      ...this.detectMaintainabilityIssues(lines, file.path),
-      ...this.detectCodeSmells(lines, file.path, file.language)
+      ...this.detectSecurityIssues(lines, file.filePath),
+      ...this.detectBugPatterns(lines, file.filePath),
+      ...this.detectPerformanceIssues(lines, file.filePath),
+      ...this.detectMaintainabilityIssues(lines, file.filePath),
+      ...this.detectCodeSmells(lines, file.filePath, file.language)
     );
 
     return {
-      filePath: file.path,
+      filePath: file.filePath,
       language: file.language,
       issues,
       linesOfCode: lines.filter((l) => l.trim() && !l.trim().startsWith('//')).length,

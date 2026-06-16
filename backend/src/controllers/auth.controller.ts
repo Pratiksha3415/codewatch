@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { validationResult } from 'express-validator';
-import { User } from '../models';
+import { User, IUserDocument } from '../models';
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -9,18 +9,18 @@ import {
   hashToken,
 } from '../utils/jwt';
 import { AppError } from '../utils/AppError';
-import { AuthRequest } from '../middleware/auth';
 import { sendEmail } from '../services/email.service';
+import { logger } from '../utils/logger';
 
 // ─── Register ──────────────────────────────────────────────────────────────────
 export const register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const errors = validationResult(req);
+    const errors = validationResult(req as any);
     if (!errors.isEmpty()) {
-      throw new AppError('Validation failed', 400, errors.array().map(e => ({ message: e.msg })));
+      throw new AppError('Validation failed', 400, errors.array().map((e) => ({ message: e.msg })));
     }
 
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body as { name: string; email: string; password: string };
 
     const existingUser = await User.findOne({ email });
     if (existingUser) throw new AppError('Email already registered', 409);
@@ -34,18 +34,26 @@ export const register = async (req: Request, res: Response, next: NextFunction):
       emailVerificationToken: hashToken(verificationToken),
     });
 
-    // Send verification email
+    // Send verification email — non-fatal, account is created regardless
     const verifyUrl = `${process.env.CLIENT_URL}/verify-email?token=${verificationToken}`;
-    await sendEmail({
-      to: email,
-      subject: 'Verify your CodeWatch account',
-      html: `<p>Hi ${name},</p><p>Click <a href="${verifyUrl}">here</a> to verify your email.</p>`,
-    });
+    let emailSent = true;
+    try {
+      await sendEmail({
+        to: email,
+        subject: 'Verify your CodeWatch account',
+        html: `<p>Hi ${name},</p><p>Click <a href="${verifyUrl}">here</a> to verify your email.</p>`,
+      });
+    } catch (emailErr) {
+      emailSent = false;
+      logger.error('Failed to send verification email:', emailErr);
+    }
 
     res.status(201).json({
       success: true,
-      message: 'Account created. Please verify your email.',
-      data: { userId: user._id },
+      message: emailSent
+        ? 'Account created. Please check your email to verify your account.'
+        : 'Account created successfully. You can log in now.',
+      data: { userId: user._id, emailSent },
     });
   } catch (err) {
     next(err);
@@ -55,12 +63,12 @@ export const register = async (req: Request, res: Response, next: NextFunction):
 // ─── Login ─────────────────────────────────────────────────────────────────────
 export const login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const errors = validationResult(req);
+    const errors = validationResult(req as any);
     if (!errors.isEmpty()) {
       throw new AppError('Validation failed', 400);
     }
 
-    const { email, password } = req.body;
+    const { email, password } = req.body as { email: string; password: string };
 
     const user = await User.findOne({ email }).select('+password +refreshTokens');
     if (!user) throw new AppError('Invalid credentials', 401);
@@ -72,7 +80,6 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
     const accessToken = generateAccessToken({ userId: user.id, role: user.role });
     const refreshToken = generateRefreshToken({ userId: user.id, role: user.role });
 
-    // Store refresh token
     user.refreshTokens = [...(user.refreshTokens || []).slice(-4), hashToken(refreshToken)];
     user.lastLoginAt = new Date();
     await user.save();
@@ -87,11 +94,7 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
     res.json({
       success: true,
       message: 'Login successful',
-      data: {
-        user,
-        accessToken,
-        refreshToken,
-      },
+      data: { user, accessToken, refreshToken },
     });
   } catch (err) {
     next(err);
@@ -104,11 +107,11 @@ export const refreshToken = async (req: Request, res: Response, next: NextFuncti
     const token = req.cookies?.refreshToken || req.body.refreshToken || req.headers['x-refresh-token'];
     if (!token) throw new AppError('Refresh token required', 401);
 
-    const decoded = verifyRefreshToken(token);
+    const decoded = verifyRefreshToken(token as string);
     const user = await User.findById(decoded.userId).select('+refreshTokens');
     if (!user) throw new AppError('User not found', 401);
 
-    const hashedToken = hashToken(token);
+    const hashedToken = hashToken(token as string);
     if (!user.refreshTokens?.includes(hashedToken)) {
       throw new AppError('Invalid refresh token', 401);
     }
@@ -116,8 +119,7 @@ export const refreshToken = async (req: Request, res: Response, next: NextFuncti
     const newAccessToken = generateAccessToken({ userId: user.id, role: user.role });
     const newRefreshToken = generateRefreshToken({ userId: user.id, role: user.role });
 
-    // Rotate refresh token
-    user.refreshTokens = user.refreshTokens.filter((t) => t !== hashedToken);
+    user.refreshTokens = user.refreshTokens.filter((t: string) => t !== hashedToken);
     user.refreshTokens.push(hashToken(newRefreshToken));
     await user.save();
 
@@ -138,14 +140,15 @@ export const refreshToken = async (req: Request, res: Response, next: NextFuncti
 };
 
 // ─── Logout ────────────────────────────────────────────────────────────────────
-export const logout = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+export const logout = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const token = req.cookies?.refreshToken || req.body.refreshToken;
+    const user = req.user as IUserDocument | undefined;
 
-    if (token && req.user) {
-      const hashedToken = hashToken(token);
-      req.user.refreshTokens = (req.user.refreshTokens || []).filter((t) => t !== hashedToken);
-      await req.user.save();
+    if (token && user) {
+      const hashedToken = hashToken(token as string);
+      user.refreshTokens = (user.refreshTokens || []).filter((t: string) => t !== hashedToken);
+      await user.save();
     }
 
     res.clearCookie('refreshToken');
@@ -156,7 +159,7 @@ export const logout = async (req: AuthRequest, res: Response, next: NextFunction
 };
 
 // ─── Get Me ────────────────────────────────────────────────────────────────────
-export const getMe = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+export const getMe = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     res.json({ success: true, data: { user: req.user } });
   } catch (err) {
@@ -167,10 +170,9 @@ export const getMe = async (req: AuthRequest, res: Response, next: NextFunction)
 // ─── Forgot Password ───────────────────────────────────────────────────────────
 export const forgotPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { email } = req.body;
+    const { email } = req.body as { email: string };
     const user = await User.findOne({ email });
 
-    // Always return success to prevent user enumeration
     if (!user) {
       res.json({ success: true, message: 'If that email exists, a reset link has been sent.' });
       return;
@@ -178,15 +180,19 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
 
     const resetToken = generateRandomToken();
     user.passwordResetToken = hashToken(resetToken);
-    user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
     await user.save({ validateBeforeSave: false });
 
     const resetUrl = `${process.env.CLIENT_URL}/reset-password?token=${resetToken}`;
-    await sendEmail({
-      to: email,
-      subject: 'Reset your CodeWatch password',
-      html: `<p>Click <a href="${resetUrl}">here</a> to reset your password. Expires in 1 hour.</p>`,
-    });
+    try {
+      await sendEmail({
+        to: email,
+        subject: 'Reset your CodeWatch password',
+        html: `<p>Click <a href="${resetUrl}">here</a> to reset your password. Expires in 1 hour.</p>`,
+      });
+    } catch (emailErr) {
+      logger.error('Failed to send password reset email:', emailErr);
+    }
 
     res.json({ success: true, message: 'If that email exists, a reset link has been sent.' });
   } catch (err) {
@@ -197,7 +203,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
 // ─── Reset Password ────────────────────────────────────────────────────────────
 export const resetPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { token, password } = req.body;
+    const { token, password } = req.body as { token: string; password: string };
     const hashedToken = hashToken(token);
 
     const user = await User.findOne({
@@ -222,7 +228,7 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
 // ─── Verify Email ──────────────────────────────────────────────────────────────
 export const verifyEmail = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { token } = req.body;
+    const { token } = req.body as { token: string };
     const hashedToken = hashToken(token);
 
     const user = await User.findOne({ emailVerificationToken: hashedToken });
@@ -239,10 +245,10 @@ export const verifyEmail = async (req: Request, res: Response, next: NextFunctio
 };
 
 // ─── Update Profile ────────────────────────────────────────────────────────────
-export const updateProfile = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+export const updateProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { name, avatar } = req.body;
-    const user = req.user!;
+    const { name, avatar } = req.body as { name?: string; avatar?: string };
+    const user = req.user as IUserDocument;
 
     if (name) user.name = name;
     if (avatar) user.avatar = avatar;

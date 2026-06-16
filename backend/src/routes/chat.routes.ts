@@ -1,25 +1,29 @@
-import { Router } from 'express';
-import { authenticate, AuthRequest } from '../middleware/auth';
-import { Scan, Issue } from '../models';
+import { Router, Request, Response, NextFunction } from 'express';
+import { authenticate } from '../middleware/auth';
+import { Scan, Issue, IUserDocument } from '../models';
 import { geminiService } from '../services/gemini.service';
 import { AppError } from '../utils/AppError';
 
 const router = Router();
 router.use(authenticate);
 
-router.post('/:scanId', async (req: AuthRequest, res, next) => {
+router.post('/:scanId', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { scanId } = req.params;
-    const { message, history = [] } = req.body;
+    const { message, history = [] } = req.body as {
+      message: string;
+      history: Array<{ role: string; content: string }>;
+    };
 
     if (!message) throw new AppError('Message is required', 400);
 
     const scan = await Scan.findById(scanId).populate('project', 'name');
     if (!scan) throw new AppError('Scan not found', 404);
 
-    const issues = await Issue.find({ scan: scanId }).limit(50).select('type severity title filePath lineStart description');
+    const issues = await Issue.find({ scan: scanId })
+      .limit(50)
+      .select('type severity title filePath lineStart description');
 
-    // Build code context from scan data
     const codeContext = `
 Project: ${(scan.project as any)?.name}
 Files Scanned: ${scan.filesScanned}
@@ -40,7 +44,15 @@ ${scan.aiReview?.securityRecommendations?.length ? '\nSecurity: ' + scan.aiRevie
 ${scan.aiReview?.refactoringSuggestions?.length ? '\nRefactoring: ' + scan.aiReview.refactoringSuggestions.join(', ') : ''}
     `.trim();
 
-    const response = await geminiService.chatWithCodebase(message, codeContext, history);
+    const response = await geminiService.chatWithCodebase(
+      message,
+      codeContext,
+      history.map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        content: m.content,
+      })) as Array<{ role: 'user' | 'model'; content: string }>
+    );
+
     res.json({ success: true, data: { response } });
   } catch (err) {
     next(err);

@@ -108,7 +108,8 @@ async function runScanPipeline(
     // Collect source files
     const files = collectFiles(extractPath);
     const fileContents: FileContent[] = files.map((fp) => ({
-      path: fp.replace(extractPath, ''),
+      
+      filePath: fp.replace(extractPath, ''),
       content: fs.readFileSync(fp, 'utf-8'),
       language: StaticAnalysisEngine.detectLanguage(fp),
     })).filter((f) => f.language !== 'unknown');

@@ -1,15 +1,15 @@
-// notification.routes.ts
-import { Router } from 'express';
-import { authenticate, AuthRequest } from '../middleware/auth';
+import { Router, Request, Response, NextFunction } from 'express';
+import { authenticate } from '../middleware/auth';
 import { Notification } from '../models';
+import { IUserDocument } from '../models';
 
 const router = Router();
 router.use(authenticate);
 
-router.get('/', async (req: AuthRequest, res, next) => {
+router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { page = 1, limit = 20 } = req.query;
-    const userId = req.user!._id;
+    const userId = (req.user as IUserDocument)._id;
 
     const [notifications, total, unreadCount] = await Promise.all([
       Notification.find({ user: userId })
@@ -20,20 +20,34 @@ router.get('/', async (req: AuthRequest, res, next) => {
       Notification.countDocuments({ user: userId, isRead: false }),
     ]);
 
-    res.json({ success: true, data: { notifications, unreadCount }, pagination: { page: +page, limit: +limit, total, totalPages: Math.ceil(total / +limit) } });
+    res.json({
+      success: true,
+      data: { notifications, unreadCount },
+      pagination: {
+        page: +page,
+        limit: +limit,
+        total,
+        totalPages: Math.ceil(total / +limit),
+      },
+    });
   } catch (err) { next(err); }
 });
 
-router.patch('/:id/read', async (req: AuthRequest, res, next) => {
+router.patch('/:id/read', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await Notification.findOneAndUpdate({ _id: req.params.id, user: req.user!._id }, { isRead: true });
+    const userId = (req.user as IUserDocument)._id;
+    await Notification.findOneAndUpdate(
+      { _id: req.params.id, user: userId },
+      { isRead: true }
+    );
     res.json({ success: true, message: 'Marked as read' });
   } catch (err) { next(err); }
 });
 
-router.patch('/read-all', async (req: AuthRequest, res, next) => {
+router.patch('/read-all', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await Notification.updateMany({ user: req.user!._id, isRead: false }, { isRead: true });
+    const userId = (req.user as IUserDocument)._id;
+    await Notification.updateMany({ user: userId, isRead: false }, { isRead: true });
     res.json({ success: true, message: 'All notifications marked as read' });
   } catch (err) { next(err); }
 });

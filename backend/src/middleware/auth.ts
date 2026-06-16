@@ -3,9 +3,9 @@ import jwt from 'jsonwebtoken';
 import { User, IUserDocument } from '../models';
 import { AppError } from '../utils/AppError';
 
-export interface AuthRequest extends Request {
-  user?: IUserDocument;
-}
+// AuthRequest is an alias for Request — req.user is globally typed via
+// src/types/express.d.ts as IUserDocument so no casting needed anywhere.
+export type AuthRequest = Request;
 
 interface JwtPayload {
   userId: string;
@@ -15,7 +15,7 @@ interface JwtPayload {
 }
 
 export const authenticate = async (
-  req: AuthRequest,
+  req: Request,
   _res: Response,
   next: NextFunction
 ): Promise<void> => {
@@ -33,7 +33,7 @@ export const authenticate = async (
     if (!user) throw new AppError('User not found', 401);
     if (!user.isActive) throw new AppError('Account is deactivated', 403);
 
-    req.user = user;
+    req.user = user as IUserDocument;
     next();
   } catch (err) {
     if (err instanceof jwt.JsonWebTokenError) {
@@ -45,12 +45,13 @@ export const authenticate = async (
 };
 
 export const authorize = (...roles: string[]) => {
-  return (req: AuthRequest, _res: Response, next: NextFunction): void => {
+  return (req: Request, _res: Response, next: NextFunction): void => {
     if (!req.user) {
       next(new AppError('Authentication required', 401));
       return;
     }
-    if (!roles.includes(req.user.role)) {
+    const user = req.user as IUserDocument;
+    if (!roles.includes(user.role)) {
       next(new AppError('Insufficient permissions', 403));
       return;
     }
