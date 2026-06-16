@@ -68,7 +68,7 @@ export default function ScanDemo() {
     }
 
     let raf: number;
-    let cycleStart = performance.now();
+    const cycleStart = performance.now();
 
     const tick = (now: number) => {
       const elapsed = (now - cycleStart) % CYCLE_MS;

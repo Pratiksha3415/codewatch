@@ -30,7 +30,9 @@ export default function Sidebar() {
   const handleLogout = async () => {
     try {
       await authApi.logout();
-    } catch {}
+    }catch(err){
+       console.error(err);
+}
     dispatch(logout());
     navigate('/login');
     toast.success('Logged out');
