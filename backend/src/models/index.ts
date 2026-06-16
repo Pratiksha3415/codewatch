@@ -103,7 +103,7 @@ export interface IProjectDocument extends Document {
   owner: mongoose.Types.ObjectId;
   members: Array<{ user: mongoose.Types.ObjectId; role: string }>;
   languages: [{
-  type: String
+  type: string
 }];
   repositoryUrl?: string;
   githubRepoId?: string;
