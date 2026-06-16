@@ -65,7 +65,11 @@ export class StaticAnalysisEngine {
       const lineNum = idx + 1;
 
       // SQL Injection
-      if (/query\s*\+\s*['"]/i.test(line) || /execute\s*\(\s*["'`][^"'`]*\$\{/.test(line)) {
+   if (
+  /query\s*\+\s*['"]/i.test(line) ||
+  /execute\s*\(\s*["'`][^"'`]*\$\{/.test(line) ||
+  /\.(query|execute)\s*\(\s*["'`][^"'`]*["'`]\s*\+/.test(line)
+) {
         issues.push({
           type: 'security',
           category: 'sql_injection',
