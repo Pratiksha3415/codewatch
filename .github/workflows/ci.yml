@@ -110,8 +110,7 @@ jobs:
       - name: Build frontend image
         uses: docker/build-push-action@v5
         with:
-          context: .
-          file: ./frontend/Dockerfile 
+          context: ./frontend
           push: false
           tags: codewatch-frontend:test
           cache-from: type=gha
