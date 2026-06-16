@@ -106,6 +106,9 @@ jobs:
           tags: codewatch-backend:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          
+      - name: Copy shared into frontend context        # ← added
+        run: cp -r shared/ frontend/shared/  
 
       - name: Build frontend image
         uses: docker/build-push-action@v5
