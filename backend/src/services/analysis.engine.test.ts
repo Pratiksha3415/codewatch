@@ -25,7 +25,7 @@ describe('StaticAnalysisEngine', () => {
     it('detects hardcoded API keys', () => {
       const files: FileContent[] = [
         {
-          path: 'config.js',
+          filePath: 'config.js',
           language: 'javascript',
           content: `const apiKey = "sk_live_abcdef123456789";`,
         },
@@ -41,7 +41,7 @@ describe('StaticAnalysisEngine', () => {
     it('detects eval() usage', () => {
       const files: FileContent[] = [
         {
-          path: 'unsafe.js',
+          filePath: 'unsafe.js',
           language: 'javascript',
           content: `function run(input) {\n  return eval(input);\n}`,
         },
@@ -57,7 +57,7 @@ describe('StaticAnalysisEngine', () => {
     it('detects SQL injection patterns', () => {
       const files: FileContent[] = [
         {
-          path: 'db.js',
+          filePath: 'db.js',
           language: 'javascript',
           content: `db.query("SELECT * FROM users WHERE id = " + userId);`,
         },
@@ -75,7 +75,7 @@ describe('StaticAnalysisEngine', () => {
     it('detects loose equality comparisons', () => {
       const files: FileContent[] = [
         {
-          path: 'compare.js',
+          filePath: 'compare.js',
           language: 'javascript',
           content: `if (a == b) { console.log('equal'); }`,
         },
@@ -92,7 +92,7 @@ describe('StaticAnalysisEngine', () => {
     it('detects nested loops', () => {
       const files: FileContent[] = [
         {
-          path: 'loops.js',
+          filePath: 'loops.js',
           language: 'javascript',
           content: `
 for (let i = 0; i < 10; i++) {
@@ -114,7 +114,7 @@ for (let i = 0; i < 10; i++) {
     it('returns 100 for clean code with no issues', () => {
       const files: FileContent[] = [
         {
-          path: 'clean.js',
+          filePath: 'clean.js',
           language: 'javascript',
           content: `function add(a, b) {\n  return a + b;\n}`,
         },
@@ -130,7 +130,7 @@ for (let i = 0; i < 10; i++) {
     it('reduces security score for critical issues', () => {
       const files: FileContent[] = [
         {
-          path: 'bad.js',
+          filePath: 'bad.js',
           language: 'javascript',
           content: `const password = "hardcoded123456";\neval(userInput);`,
         },
