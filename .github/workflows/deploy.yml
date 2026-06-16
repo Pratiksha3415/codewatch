@@ -40,7 +40,7 @@ jobs:
           REGISTRY: ${{ steps.ecr-login.outputs.registry }}
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
-          cp -r shared/ frontend/shared/
+         cp -r shared/ frontend/shared/
           docker build -t $REGISTRY/$ECR_FRONTEND_REPO:$TAG -t $REGISTRY/$ECR_FRONTEND_REPO:latest ./frontend
           docker push $REGISTRY/$ECR_FRONTEND_REPO:$TAG
           docker push $REGISTRY/$ECR_FRONTEND_REPO:latest
@@ -56,24 +56,14 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            set -e
             cd /opt/codewatch
             aws ecr get-login-password --region ${{ env.AWS_REGION }} | docker login --username AWS --password-stdin ${{ secrets.ECR_REGISTRY }}
             export IMAGE_TAG=${{ needs.build-and-push.outputs.image-tag }}
             docker compose pull
             docker compose up -d --remove-orphans
             docker image prune -f
-
-            echo "Waiting for app to become healthy..."
-            for i in $(seq 1 10); do
-              if curl -fs http://localhost:5000/health; then
-                echo "Health check passed."
-                exit 0
-              fi
-              echo "Attempt $i failed, retrying in 5s..."
-              sleep 5
-            done
-
-            echo "Health check failed after 10 attempts."
-            docker compose logs --tail=50
-            exit 1
+    
+      - name: Health check
+        run: |
+          sleep 15
+          curl -f http://16.16.192.187:5000/health || exit 1
