@@ -1,8 +1,103 @@
-# 🛡️ CodeWatch — Smart Code Review & Bug Detection Platform
+# 🛡️ CodeWatch — AI-Powered Code Review & Bug Detection
 
-An AI-powered developer platform for static code analysis, security vulnerability scanning, AI-driven code review, and real-time reporting — built as a production-ready full-stack SaaS application.
+> **Turn a GitHub repository into an actionable engineering report.**
+>
+> CodeWatch combines deterministic static analysis with Gemini-powered reasoning to detect bugs, security vulnerabilities, performance problems, maintainability issues, and code smells — then gives developers contextual explanations, recommendations, reports, and an AI chat interface for their codebase.
+
+### 🚀 Try CodeWatch
+
+**Live Demo:** `http://codewatch-ai.duckdns.org/`
+
+**GitHub:** https://github.com/Pratiksha3415/codewatch
+
+> **Razorpay AI Builder 2026 — Open Track**
 
 ---
+
+## ✨ Why CodeWatch?
+
+Traditional code review can be slow, inconsistent, and difficult to scale. CodeWatch brings together **rule-based analysis + AI reasoning + repository context** in one workflow.
+
+### Core workflow
+
+```text
+GitHub Repository / ZIP Upload
+            ↓
+      Repository Scan
+            ↓
+   Static Analysis Engine
+            ↓
+ Bugs · Security · Performance · Maintainability
+            ↓
+      Gemini AI Review
+            ↓
+ Contextual Explanations + Recommendations
+            ↓
+ AI Chat With Codebase
+            ↓
+      Reports & Insights
+```
+
+### What makes it different?
+
+- **Deterministic first:** concrete rule-based checks run before AI review.
+- **AI with context:** Gemini receives static-analysis findings and relevant code context instead of operating as a generic chatbot.
+- **Repository-aware:** developers can connect GitHub repositories and interact with scan context.
+- **Asynchronous scanning:** large uploads are processed without blocking the API.
+- **Real-time feedback:** Socket.io streams scan progress and important findings.
+- **Production-minded:** authentication, RBAC, rate limiting, Docker, Nginx, CI/CD, and AWS deployment are included.
+
+---
+
+## 🎯 Key Features
+
+| Feature | What it does |
+|---|---|
+| 🔍 Static Analysis | Detects security, bugs, performance, maintainability and code-smell issues |
+| 🤖 Gemini AI Review | Generates contextual summaries, recommendations and improvement suggestions |
+| 💬 AI Chat With Codebase | Ask questions grounded in scan results and repository context |
+| 🐙 GitHub Integration | Connect repositories, inspect branches and analyze source files |
+| ⚡ Async Scan Pipeline | Processes scans asynchronously and returns `202 Accepted` |
+| 📡 Real-Time Progress | Socket.io events show scan stages and important findings |
+| 📊 Quality Scoring | Calculates security, performance, maintainability, readability and overall scores |
+| 📄 PDF Reports | Generates downloadable scan reports |
+| 🔐 Secure Authentication | JWT, refresh-token rotation, OAuth, bcrypt and RBAC |
+| 🐳 Deployment Ready | Docker, Docker Compose, Nginx, GitHub Actions and AWS EC2/ECR |
+
+---
+
+## 🎬 Demo
+
+### Recommended 5-minute demo flow
+
+1. Sign in to CodeWatch.
+2. Create or open a project.
+3. Connect a GitHub repository or upload a ZIP.
+4. Start a scan.
+5. Show real-time scan progress.
+6. Open the detected issues and filter by severity/type.
+7. Show the AI Review and explain how it complements deterministic analysis.
+8. Ask the AI Chat a question about the scanned codebase.
+9. Show quality/security scores and the generated report.
+10. Briefly explain the architecture and security model.
+
+> **Tip:** The fastest way for a reviewer to understand CodeWatch is to start with the live product, then use the architecture section below to explain how it works.
+
+---
+
+## 💡 Problem → Solution
+
+### Problem
+
+Developers often need to combine multiple tools and manual review steps to understand bugs, vulnerabilities, performance issues, and maintainability problems in a codebase. AI coding assistants can explain code, but a useful review workflow also needs **deterministic findings, prioritization, repository context, and traceable results**.
+
+### Solution
+
+CodeWatch combines a custom static-analysis engine with Gemini AI. Static rules identify concrete issues first; the AI layer then adds contextual review, explanations, recommendations, and codebase-aware conversation. The result is a single workflow for **scan → understand → prioritize → act**.
+
+---
+
+## 📐 1. System Architecture
 
 ## 📐 1. System Architecture
 
@@ -356,6 +451,47 @@ docker compose up -d --build
 - **`deploy.yml`** — on push to `main`: build & push images to ECR, SSH into EC2, `docker compose pull && up -d`, health-check `/health`.
 
 Required GitHub Secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ECR_REGISTRY`, `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`, `PRODUCTION_DOMAIN`.
+
+---
+
+## 🧠 Build Challenges & Technical Decisions
+
+### 1. Combining deterministic analysis with AI
+
+A major design challenge was avoiding a system that relies entirely on LLM output. CodeWatch therefore runs static analysis first and passes the resulting findings and selected code context into Gemini for contextual review.
+
+### 2. Non-blocking repository scans
+
+Repository analysis can involve many files and expensive processing. The scan endpoint creates a pending scan and immediately returns `202 Accepted`, while the analysis pipeline continues asynchronously.
+
+### 3. Real-time scan visibility
+
+Long-running scans need useful feedback. Socket.io is used to emit scan lifecycle events, progress updates, and important findings so the frontend can update the UI without polling.
+
+### 4. Secure multi-user access
+
+The platform includes JWT access tokens, rotated refresh tokens, OAuth, RBAC, password hashing, Helmet/CSP, CORS restrictions, rate limiting, and request validation.
+
+### 5. Repository-aware AI interaction
+
+The AI chat is grounded in scan summaries and top issues so developers can ask questions about an analyzed codebase instead of interacting with an isolated generic chatbot.
+
+---
+
+## 📌 Project Snapshot
+
+- **Project:** CodeWatch
+- **Category:** AI Developer Productivity / Software Engineering
+- **Submission Track:** Open Track
+- **Primary AI:** Google Gemini
+- **Frontend:** React + TypeScript
+- **Backend:** Node.js + Express + TypeScript
+- **Database:** MongoDB
+- **Real-Time:** Socket.io
+- **DevOps:** Docker, Nginx, GitHub Actions, AWS
+- **Repository:** https://github.com/Pratiksha3415/codewatch
+
+> **Before submitting:** replace `YOUR_LIVE_DEMO_URL` and `YOUR_PITCH_VIDEO_URL` at the top with the final public links.
 
 ---
 
