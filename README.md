@@ -4,15 +4,6 @@
 >
 > CodeWatch combines deterministic static analysis with Gemini-powered reasoning to detect bugs, security vulnerabilities, performance problems, maintainability issues, and code smells — then gives developers contextual explanations, recommendations, reports, and an AI chat interface for their codebase.
 
-### 🚀 Try CodeWatch
-
-**Live Demo:** `http://codewatch-ai.duckdns.org/`
-
-**GitHub:** https://github.com/Pratiksha3415/codewatch
-
-> **Razorpay AI Builder 2026 — Open Track**
-
----
 
 ## ✨ Why CodeWatch?
 
