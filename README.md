@@ -1,6 +1,5 @@
-# 🛡️ CodeWatch — AI-Powered Code Review & Bug Detection
+# 🛡️CodeWatch — AI-Powered Code Review & Bug Detection
 
-> **Turn a GitHub repository into an actionable engineering report.**
 >
 > CodeWatch combines deterministic static analysis with Gemini-powered reasoning to detect bugs, security vulnerabilities, performance problems, maintainability issues, and code smells — then gives developers contextual explanations, recommendations, reports, and an AI chat interface for their codebase.
 
