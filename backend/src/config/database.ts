@@ -17,10 +17,28 @@ export const connectDB = async (): Promise<void> => {
     process.exit(0);
   });
 
+try {
   await mongoose.connect(uri, {
     maxPoolSize: 10,
-    serverSelectionTimeoutMS: 5000,
+    serverSelectionTimeoutMS: 10000,
     socketTimeoutMS: 45000,
     family: 4,
   });
+
+  logger.info('MongoDB connected successfully');
+}catch (error: any) {
+  console.error('MongoDB connection error:', error.message);
+  console.error('MongoDB topology reason:', error.reason);
+
+  if (error.reason?.servers) {
+    for (const [address, server] of error.reason.servers) {
+      console.error(
+        address,
+        server.error?.message || server.description?.error?.message
+      );
+    }
+  }
+
+  throw error;
+}
 };
